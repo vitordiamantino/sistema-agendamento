@@ -19,6 +19,14 @@ export function diaNoFuso(instante: string | Date, fuso: string): string {
   )
 }
 
+/** Se dois lugares marcam o mesmo dia e a mesma hora naquele instante. Nomes de fuso diferentes podem coincidir. */
+export function mesmoRelogio(instante: string, umFuso: string, outroFuso: string): boolean {
+  return (
+    hora(instante, umFuso) === hora(instante, outroFuso) &&
+    diaNoFuso(instante, umFuso) === diaNoFuso(instante, outroFuso)
+  )
+}
+
 /** Os próximos dias do calendário daquele fuso, começando por hoje. A conta é feita em UTC, onde todo dia tem 24h. */
 export function proximosDias(quantos: number, fuso: string, agora = new Date()): string[] {
   const [ano, mes, dia] = diaNoFuso(agora, fuso).split('-').map(Number)

@@ -5,7 +5,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useEu } from '../App'
 import { Aviso, Botao, Cabecalho, Dialogo, Esqueleto, Falha, Vazio } from '../components/ui'
 import { type Agendamento, api } from '../lib/api'
-import { diaNoFuso, diaPorExtenso, dinheiro, fusoDoNavegador, hora, nomeDoFuso } from '../lib/datas'
+import { diaNoFuso, diaPorExtenso, dinheiro, fusoDoNavegador, hora, mesmoRelogio } from '../lib/datas'
 
 /** O prestador divulga este endereço; quem abre cai direto na página de agendamento dele. */
 function LinkDeAgendamento({ id }: { id: number }) {
@@ -118,7 +118,7 @@ export function Agendamentos() {
             <ul className="divide-y divide-line border-y border-line">
               {doDia.map((agendamento) => {
                 const cancelado = agendamento.status === 'CANCELADO'
-                const outroFuso = nomeDoFuso(agendamento.fuso) !== nomeDoFuso(meuFuso)
+                const outroFuso = !mesmoRelogio(agendamento.inicio, agendamento.fuso, meuFuso)
                 return (
                   <li key={agendamento.id} className="flex items-center gap-4 py-3">
                     <span

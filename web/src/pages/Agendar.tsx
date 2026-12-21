@@ -11,6 +11,7 @@ import {
   duracao,
   fusoDoNavegador,
   hora,
+  mesmoRelogio,
   nomeDoFuso,
   proximosDias,
   semana,
@@ -86,7 +87,8 @@ export function Agendar() {
   }
 
   const { negocio, fuso, servicos } = prestador.data
-  const outroFuso = fuso !== meuFuso && nomeDoFuso(fuso) !== nomeDoFuso(meuFuso)
+  // Comparado na data escolhida, porque o horário de verão de um dos lados muda a resposta ao longo do ano.
+  const outroFuso = !mesmoRelogio(horario ?? horarios.data?.[0] ?? `${dia}T12:00:00Z`, fuso, meuFuso)
   const souPrestador = eu.papel === 'PRESTADOR'
 
   if (servicos.length === 0 || !servico) {

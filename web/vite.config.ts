@@ -38,5 +38,6 @@ export default defineConfig({
   },
   build: { sourcemap: false },
   // Só os testes de unidade; os de ponta a ponta (e2e/) rodam pelo Playwright.
-  test: { environment: 'node', include: ['src/**/*.test.ts'] },
+  // Rodam em UTC+14: conta feita por engano na hora local do aparelho passaria despercebida no Brasil e em UTC.
+  test: { environment: 'node', include: ['src/**/*.test.ts'], env: { TZ: 'Pacific/Kiritimati' } },
 })

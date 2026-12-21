@@ -30,7 +30,8 @@ export function Privacidade() {
       <p>
         No cadastro: nome, e-mail e senha. A senha é guardada apenas como hash (BCrypt), nunca em texto. Quem se
         cadastra para atender informa também o nome do negócio e o fuso horário. Durante o uso: os serviços, a grade de
-        horários e os agendamentos. A conta de demonstração não pede nenhum dado seu e é apagada em 24 horas.
+        horários e os agendamentos. A conta de demonstração não pede nenhum dado seu e é apagada na primeira limpeza
+        automática depois de 24 horas.
       </p>
       <h2>Para que serve</h2>
       <p>
@@ -84,7 +85,7 @@ export function Termos() {
       <h2>Contas</h2>
       <p>
         Você é responsável por manter sua senha em segredo. Contas usadas de forma abusiva podem ser removidas. Contas
-        de demonstração são apagadas automaticamente em 24 horas.
+        de demonstração são apagadas na primeira limpeza automática depois de 24 horas.
       </p>
       <h2>Código e contato</h2>
       <p>

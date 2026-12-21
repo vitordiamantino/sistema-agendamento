@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { diaNoFuso, diaPorExtenso, dinheiro, duracao, hora, nomeDoFuso, proximosDias, semana } from './datas'
+import {
+  diaNoFuso,
+  diaPorExtenso,
+  dinheiro,
+  duracao,
+  hora,
+  mesmoRelogio,
+  nomeDoFuso,
+  proximosDias,
+  semana,
+} from './datas'
 
 describe('hora', () => {
   it('mostra o mesmo instante na hora de relógio de cada fuso', () => {
@@ -18,6 +28,20 @@ describe('diaNoFuso', () => {
   })
 })
 
+describe('mesmoRelogio', () => {
+  it('compara a hora do relógio, não o nome do fuso', () => {
+    const instante = '2026-12-21T12:00:00Z'
+    // São Paulo e Buenos Aires têm nomes diferentes e o mesmo relógio; Manaus está uma hora atrás.
+    expect(mesmoRelogio(instante, 'America/Sao_Paulo', 'America/Argentina/Buenos_Aires')).toBe(true)
+    expect(mesmoRelogio(instante, 'America/Sao_Paulo', 'America/Manaus')).toBe(false)
+  })
+
+  it('a mesma hora em dias diferentes não é o mesmo relógio', () => {
+    // Kiritimati (UTC+14) e Honolulu (UTC-10) marcam a mesma hora com um dia de diferença.
+    expect(mesmoRelogio('2026-12-21T12:00:00Z', 'Pacific/Kiritimati', 'Pacific/Honolulu')).toBe(false)
+  })
+})
+
 describe('proximosDias', () => {
   it('atravessa a virada de mês e de ano', () => {
     expect(proximosDias(4, 'America/Sao_Paulo', new Date('2026-12-30T15:00:00Z'))).toEqual([
@@ -30,7 +54,8 @@ describe('proximosDias', () => {
 
   it('não repete nem pula dia na mudança de horário de verão', () => {
     // Nova York: o dia 8 de março de 2026 tem 23 horas e o dia 1º de novembro tem 25.
-    expect(proximosDias(3, 'America/New_York', new Date('2026-03-07T17:00:00Z'))).toEqual([
+    // São 23:30 do dia 7: somar 24 horas cairia à 00:30 do dia 9.
+    expect(proximosDias(3, 'America/New_York', new Date('2026-03-08T04:30:00Z'))).toEqual([
       '2026-03-07',
       '2026-03-08',
       '2026-03-09',

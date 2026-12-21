@@ -116,7 +116,7 @@ function Casca() {
         <main className="mx-auto max-w-3xl px-4 pt-6 pb-28 md:px-8 md:pb-10">
           {usuario.demo && (
             <p className="mb-6 rounded-lg bg-plane px-3 py-2 text-[13px] text-ink-2">
-              Conta de demonstração. Mexa à vontade: ela é apagada em 24 horas.
+              Conta de demonstração. Mexa à vontade: ela é apagada depois de 24 horas.
             </p>
           )}
           <Outlet context={usuario} />
