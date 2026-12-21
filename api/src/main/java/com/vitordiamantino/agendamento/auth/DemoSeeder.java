@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Dados de demonstração. Na subida, garante os prestadores de vitrine (os que o visitante encontra na lista). A cada
- * clique em "testar", cria uma conta descartável, apagada sozinha depois de 24 horas.
+ * clique em "testar", cria uma conta descartável, apagada na primeira limpeza depois de 24 horas.
  */
 @Component
 public class DemoSeeder implements ApplicationRunner {
@@ -54,6 +54,8 @@ public class DemoSeeder implements ApplicationRunner {
 	@Override
 	@Transactional
 	public void run(ApplicationArguments args) {
+		// O plano grátis dorme: a instância quase nunca está acordada às 03:15, então a limpeza também roda na subida.
+		usuarios.apagarDemosAntigos();
 		if (prestadores.existsByVitrineTrue()) {
 			return;
 		}
@@ -93,8 +95,8 @@ public class DemoSeeder implements ApplicationRunner {
 			if (dia.getDayOfWeek().getValue() > 5) {
 				continue;
 			}
-			marcados.add(marcar(dono.getId(), cliente.getId(), consulta, dia, "10:00"));
-			marcados.add(marcar(dono.getId(), cliente.getId(), retorno, dia, "15:30"));
+			marcados.add(marcar(cliente.getId(), consulta, dia, "10:00"));
+			marcados.add(marcar(cliente.getId(), retorno, dia, "15:30"));
 		}
 		agendamentos.saveAll(marcados);
 		return dono;
@@ -126,10 +128,9 @@ public class DemoSeeder implements ApplicationRunner {
 		}
 	}
 
-	private static Agendamento marcar(Long prestadorId, Long clienteId, Servico servico, LocalDate dia, String hora) {
+	private static Agendamento marcar(Long clienteId, Servico servico, LocalDate dia, String hora) {
 		Instant inicio = dia.atTime(LocalTime.parse(hora)).atZone(SAO_PAULO).toInstant();
-		return new Agendamento(prestadorId, clienteId, servico.getId(), inicio,
-				inicio.plusSeconds(servico.getDuracaoMin() * 60L));
+		return new Agendamento(clienteId, servico, inicio, inicio.plusSeconds(servico.getDuracaoMin() * 60L));
 	}
 
 	private static String emailDescartavel() {

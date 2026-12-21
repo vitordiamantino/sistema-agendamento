@@ -1,6 +1,7 @@
 package com.vitordiamantino.agendamento.config;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -13,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UriUtils;
 
 /**
  * Limite de tentativas nas rotas abertas (login, cadastro e demo), por IP, para frear força bruta e criação de contas
@@ -29,7 +31,8 @@ class RateLimitFilter extends OncePerRequestFilter {
 
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
-		String rota = request.getRequestURI();
+		// O caminho chega cru: "/api/auth/%6cogin" é a mesma rota para o Spring, então decodifica antes de comparar.
+		String rota = UriUtils.decode(request.getRequestURI(), StandardCharsets.UTF_8);
 		return !"POST".equals(request.getMethod()) || !(rota.equals("/api/auth/login")
 				|| rota.equals("/api/auth/cadastro") || rota.equals("/api/auth/demo"));
 	}

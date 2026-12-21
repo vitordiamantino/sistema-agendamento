@@ -94,6 +94,24 @@ class HorariosTest {
 	}
 
 	@Test
+	void janelaInteiraDentroDaHoraQueNaoExisteNaoOfereceNada() {
+		// Das 02:00 às 02:30 de 8 de março de 2026 em Nova York: esse trecho do relógio simplesmente não acontece.
+		LocalDate entrada = LocalDate.of(2026, 3, 8);
+		Instant antes = Instant.parse("2026-03-07T00:00:00Z");
+
+		assertThat(Horarios.livres(NOVA_YORK, entrada, das("02:00", "02:30"), 30, List.of(), antes)).isEmpty();
+	}
+
+	@Test
+	void horarioQueComecaExatamenteAgoraJaNaoEOferecido() {
+		Instant dezEmPonto = Instant.parse("2027-03-10T13:00:00Z");
+
+		List<Instant> livres = Horarios.livres(SAO_PAULO, DIA, das("10:00", "11:00"), 30, List.of(), dezEmPonto);
+
+		assertThat(horas(livres, SAO_PAULO)).containsExactly("10:30");
+	}
+
+	@Test
 	void naSaidaDoHorarioDeVeraoAHoraRepetidaNaoGeraHorarioDuplicado() {
 		// Em Nova York, 1º de novembro de 2026: o relógio volta de 02:00 para 01:00, e a 01:00 acontece duas vezes.
 		LocalDate saida = LocalDate.of(2026, 11, 1);

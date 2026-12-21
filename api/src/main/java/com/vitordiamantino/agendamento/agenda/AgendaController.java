@@ -3,6 +3,7 @@ package com.vitordiamantino.agendamento.agenda;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import com.vitordiamantino.agendamento.agenda.Horarios.Janela;
@@ -97,17 +98,28 @@ class AgendaController {
 
 	@PostMapping("/agendamentos")
 	@ResponseStatus(HttpStatus.CREATED)
+	@Transactional
 	AgendamentoResposta agendar(@AuthenticationPrincipal UsuarioLogado eu, @Valid @RequestBody NovoAgendamento dados) {
 		Servico servico = servicos.findById(dados.servicoId())
 			.filter(Servico::isAtivo)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Serviço não encontrado"));
 		Prestador prestador = prestadorOu404(servico.getPrestadorId());
 		Instant agora = Instant.now();
+		// Conferido antes de virar data: um instante absurdo (o ano um bilhão) não cabe em LocalDate.
+		if (dados.inicio().isBefore(agora) || dados.inicio().isAfter(agora.plus(DIAS_A_FRENTE + 1, ChronoUnit.DAYS))) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Este horário não está mais disponível");
+		}
+		// Pedidos do mesmo cliente e pedidos para o mesmo prestador entram em fila até o fim da transação. Sem a fila,
+		// dois INSERTs simultâneos no mesmo horário esperam um pelo outro nas constraints de exclusão e o banco derruba
+		// um deles por deadlock; e a contagem do limite por cliente seria lida por todos antes de qualquer gravação.
+		// Cliente sempre antes de prestador: como ninguém tem os dois papéis, a ordem das travas nunca se cruza.
+		travar(eu.id());
+		travar(prestador.getUsuarioId());
 		LocalDate hoje = LocalDate.ofInstant(agora, prestador.getFuso());
 		LocalDate dia = LocalDate.ofInstant(dados.inicio(), prestador.getFuso());
 		// O horário pedido precisa ser um dos que o servidor ofereceria agora: dentro da grade, no passo certo, no
 		// futuro e sem encostar em outro agendamento. O que vem do front nunca é aceito sem essa conferência.
-		if (dia.isBefore(hoje) || dia.isAfter(hoje.plusDays(DIAS_A_FRENTE))
+		if (dia.isAfter(hoje.plusDays(DIAS_A_FRENTE))
 				|| !livres(prestador, servico, dia, agora).contains(dados.inicio())) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Este horário não está mais disponível");
 		}
@@ -119,14 +131,14 @@ class AgendaController {
 		Instant fim = dados.inicio().plusSeconds(servico.getDuracaoMin() * 60L);
 		try {
 			Agendamento novo = agendamentos
-				.saveAndFlush(new Agendamento(prestador.getUsuarioId(), eu.id(), servico.getId(), dados.inicio(), fim));
+				.saveAndFlush(new Agendamento(eu.id(), servico, dados.inicio(), fim));
 			return new AgendamentoResposta(novo.getId(), novo.getInicio(), novo.getFim(), novo.getStatus(),
 					servico.getNome(), servico.getPreco(), prestador.getUsuarioId(), prestador.getNegocio(),
 					prestador.getFuso().getId(), eu.nome());
 		}
 		catch (DataIntegrityViolationException e) {
-			// Entre a conferência acima e a gravação, outra requisição pode ter ficado com o horário. Quem decide é a
-			// constraint de exclusão do banco: o segundo INSERT falha e vira 409.
+			// A fila acima já evita a disputa entre requisições desta API. A constraint de exclusão continua sendo a
+			// garantia: qualquer gravação que escape da fila (outra instância, um script, um erro futuro) vira 409.
 			boolean doCliente = String.valueOf(e.getMostSpecificCause().getMessage()).contains("agendamento_cliente_livre");
 			throw new ResponseStatusException(HttpStatus.CONFLICT, doCliente ? "Você já tem um agendamento neste horário."
 					: "Este horário acabou de ser ocupado. Escolha outro.");
@@ -139,10 +151,9 @@ class AgendaController {
 			@RequestParam(defaultValue = "false") boolean passados) {
 		String periodo = passados ? "a.fim < now() ORDER BY a.inicio DESC" : "a.fim >= now() ORDER BY a.inicio";
 		return jdbc.sql("""
-				SELECT a.id, a.inicio, a.fim, a.status, s.nome AS servico, s.preco, p.usuario_id AS prestador_id,
+				SELECT a.id, a.inicio, a.fim, a.status, a.servico_nome AS servico, a.preco, p.usuario_id AS prestador_id,
 				       p.negocio, p.fuso, c.nome AS cliente
 				FROM agendamento a
-				JOIN servico s ON s.id = a.servico_id
 				JOIN prestador p ON p.usuario_id = a.prestador_id
 				JOIN usuario c ON c.id = a.cliente_id
 				WHERE (a.cliente_id = :eu OR a.prestador_id = :eu) AND
@@ -180,6 +191,11 @@ class AgendaController {
 			.map(a -> new Ocupado(a.getInicio(), a.getFim()))
 			.toList();
 		return Horarios.livres(prestador.getFuso(), dia, janelas, servico.getDuracaoMin(), ocupados, agora);
+	}
+
+	/** Trava consultiva do Postgres, solta sozinha no commit ou no rollback. A chave é o id do usuário. */
+	private void travar(Long usuarioId) {
+		jdbc.sql("SELECT pg_advisory_xact_lock(:id)").param("id", usuarioId).query((rs, i) -> 0).single();
 	}
 
 	private Prestador prestadorOu404(Long id) {

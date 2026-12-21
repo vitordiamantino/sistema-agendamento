@@ -2,6 +2,7 @@ package com.vitordiamantino.agendamento.prestador;
 
 import java.math.BigDecimal;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 
@@ -38,6 +39,7 @@ class PrestadorController {
 
 	private static final int MAXIMO_DE_SERVICOS = 30;
 	private static final int MAXIMO_DE_JANELAS = 21;
+	private static final int MAXIMO_DE_JANELAS_POR_DIA = 3;
 
 	record Perfil(@NotBlank(message = "Informe o nome do negócio") @Size(max = 80, message = "Até 80 caracteres") String negocio,
 			@NotBlank(message = "Informe o fuso horário") String fuso) {
@@ -73,14 +75,14 @@ class PrestadorController {
 
 	@GetMapping
 	Perfil perfil(@AuthenticationPrincipal UsuarioLogado eu) {
-		Prestador p = prestadores.findById(eu.id()).orElseThrow();
+		Prestador p = meuPerfil(eu);
 		return new Perfil(p.getNegocio(), p.getFuso().getId());
 	}
 
 	@PutMapping
 	@Transactional
 	Perfil atualizarPerfil(@AuthenticationPrincipal UsuarioLogado eu, @Valid @RequestBody Perfil dados) {
-		Prestador p = prestadores.findById(eu.id()).orElseThrow();
+		Prestador p = meuPerfil(eu);
 		p.atualizar(dados.negocio().trim(), Fuso.de(dados.fuso()));
 		return new Perfil(p.getNegocio(), p.getFuso().getId());
 	}
@@ -128,12 +130,22 @@ class PrestadorController {
 	@PutMapping("/disponibilidade")
 	@Transactional
 	List<Janela> definirDisponibilidade(@AuthenticationPrincipal UsuarioLogado eu,
-			@RequestBody @Size(max = MAXIMO_DE_JANELAS, message = "Até 21 trechos na semana") List<@Valid Janela> janelas) {
+			@RequestBody @Size(max = MAXIMO_DE_JANELAS, message = "Até 21 trechos na semana") List<@Valid @NotNull Janela> janelas) {
 		List<Janela> ordenadas = janelas.stream()
 			.sorted(Comparator.comparing(Janela::diaSemana).thenComparing(Janela::inicio))
 			.toList();
 		for (int i = 0; i < ordenadas.size(); i++) {
 			Janela atual = ordenadas.get(i);
+			// A grade anda de minuto em minuto: com segundos, o primeiro horário oferecido cairia antes da abertura.
+			if (!atual.inicio().equals(atual.inicio().truncatedTo(ChronoUnit.MINUTES))
+					|| !atual.fim().equals(atual.fim().truncatedTo(ChronoUnit.MINUTES))) {
+				throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Use horas e minutos inteiros");
+			}
+			// A lista está em ordem de dia: se o trecho três posições atrás é do mesmo dia, este é o quarto.
+			if (i >= MAXIMO_DE_JANELAS_POR_DIA
+					&& ordenadas.get(i - MAXIMO_DE_JANELAS_POR_DIA).diaSemana().equals(atual.diaSemana())) {
+				throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Até 3 trechos por dia");
+			}
 			if (!atual.fim().isAfter(atual.inicio())) {
 				throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "O fim precisa ser depois do início");
 			}
@@ -149,6 +161,12 @@ class PrestadorController {
 			.map(j -> new Disponibilidade(eu.id(), j.diaSemana(), j.inicio(), j.fim()))
 			.toList());
 		return ordenadas;
+	}
+
+	/** A sessão pode sobreviver à conta (apagada em outro aparelho): aí a resposta é 401, e não um erro interno. */
+	private Prestador meuPerfil(UsuarioLogado eu) {
+		return prestadores.findById(eu.id())
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sessão encerrada"));
 	}
 
 	private Servico meuServico(UsuarioLogado eu, Long id) {

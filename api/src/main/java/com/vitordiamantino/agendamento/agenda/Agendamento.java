@@ -1,6 +1,9 @@
 package com.vitordiamantino.agendamento.agenda;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+
+import com.vitordiamantino.agendamento.prestador.Servico;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -18,6 +21,8 @@ public class Agendamento {
 	private Long prestadorId;
 	private Long clienteId;
 	private Long servicoId;
+	private String servicoNome;
+	private BigDecimal preco;
 	private Instant inicio;
 	private Instant fim;
 	@Enumerated(EnumType.STRING)
@@ -26,10 +31,13 @@ public class Agendamento {
 	protected Agendamento() {
 	}
 
-	public Agendamento(Long prestadorId, Long clienteId, Long servicoId, Instant inicio, Instant fim) {
-		this.prestadorId = prestadorId;
+	/** Nome e preço são copiados do serviço na hora de marcar: se ele mudar depois, o que foi combinado não muda. */
+	public Agendamento(Long clienteId, Servico servico, Instant inicio, Instant fim) {
+		this.prestadorId = servico.getPrestadorId();
 		this.clienteId = clienteId;
-		this.servicoId = servicoId;
+		this.servicoId = servico.getId();
+		this.servicoNome = servico.getNome();
+		this.preco = servico.getPreco();
 		this.inicio = inicio;
 		this.fim = fim;
 	}

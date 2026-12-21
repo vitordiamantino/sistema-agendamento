@@ -47,6 +47,9 @@ CREATE TABLE agendamento (
     prestador_id BIGINT      NOT NULL REFERENCES prestador (usuario_id) ON DELETE CASCADE,
     cliente_id   BIGINT      NOT NULL REFERENCES usuario (id) ON DELETE CASCADE,
     servico_id   BIGINT      NOT NULL REFERENCES servico (id),
+    -- Nome e preço são copiados do serviço na hora de marcar: editar o serviço depois não reescreve o que foi combinado.
+    servico_nome VARCHAR(60)    NOT NULL,
+    preco        NUMERIC(10, 2) NOT NULL,
     inicio       TIMESTAMPTZ NOT NULL,
     fim          TIMESTAMPTZ NOT NULL,
     status       VARCHAR(10) NOT NULL DEFAULT 'CONFIRMADO' CHECK (status IN ('CONFIRMADO', 'CANCELADO')),

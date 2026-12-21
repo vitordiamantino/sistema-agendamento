@@ -1,5 +1,7 @@
 package com.vitordiamantino.agendamento.auth;
 
+import java.nio.charset.StandardCharsets;
+
 import com.vitordiamantino.agendamento.config.Fuso;
 import com.vitordiamantino.agendamento.prestador.Prestador;
 import com.vitordiamantino.agendamento.prestador.PrestadorRepository;
@@ -44,7 +46,7 @@ class AuthController {
 	record Cadastro(
 			@NotBlank(message = "Informe o nome") @Size(max = 80, message = "Nome com até 80 caracteres") String nome,
 			@NotBlank(message = "Informe o e-mail") @Email(message = "E-mail inválido") @Size(max = 160) String email,
-			// 72 é o limite de bytes que o BCrypt considera.
+			// A contagem aqui é em caracteres; o limite real do BCrypt, de 72 bytes, é conferido em cadastrar().
 			@NotBlank(message = "Informe a senha") @Size(min = 8, max = 72, message = "Senha de 8 a 72 caracteres") String senha,
 			@NotNull(message = "Escolha o tipo de conta") Papel papel,
 			// Os dois abaixo só valem para prestador.
@@ -81,6 +83,11 @@ class AuthController {
 		String email = dados.email().trim().toLowerCase();
 		if (usuarios.existsByEmail(email)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Este e-mail já tem cadastro");
+		}
+		// O BCrypt só considera 72 bytes e o encoder recusa o que passa disso. Letra acentuada ocupa dois.
+		if (dados.senha().getBytes(StandardCharsets.UTF_8).length > 72) {
+			throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+					"Senha longa demais: letras acentuadas e símbolos ocupam mais espaço. Use uma senha menor.");
 		}
 		boolean prestador = dados.papel() == Papel.PRESTADOR;
 		if (prestador && (dados.negocio() == null || dados.negocio().isBlank())) {

@@ -18,7 +18,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-/** Todo erro da API sai no formato Problem Details (RFC 9457). */
+/**
+ * Erros dos controladores no formato Problem Details (RFC 9457). O 401 sem sessão e o 403 de CSRF ou de papel saem antes
+ * daqui, direto do Spring Security, e o front os trata pelo status.
+ */
 @RestControllerAdvice
 class ErrosHandler extends ResponseEntityExceptionHandler {
 
