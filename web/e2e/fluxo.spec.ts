@@ -50,6 +50,8 @@ test('prestador de demonstração vê a agenda preenchida e o próprio link de a
   await expect(page.getByText('Seu link de agendamento')).toBeVisible()
 
   await page.getByRole('link', { name: 'Serviços' }).first().click()
+  // Espera a troca de página: a agenda também tem "Consulta", três vezes.
+  await expect(page.getByRole('heading', { name: 'Serviços' })).toBeVisible()
   await expect(page.getByText('Consulta', { exact: true })).toBeVisible()
 })
 
