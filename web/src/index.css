@@ -1,0 +1,123 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+
+/* Tokens por papel. Os valores de gráfico (series, status, linhas) vêm de uma paleta validada para daltonismo
+   e contraste nos dois temas; o tema escuro tem passos próprios, não é o claro invertido. */
+:root {
+  color-scheme: light;
+  --surface: #ffffff;
+  --plane: #f9f9f9;
+  --ink: #191919;
+  --ink-2: #666666;
+  --line: #e7e7e7;
+  --axis: #c2c2c2;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --good: #0aac23;
+  --good-text: #006c10;
+  --warning: #fbb315;
+  --critical: #dc3c3d;
+  --critical-text: #b3282a;
+  --btn: #191919;
+  --btn-ink: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --surface: #191919;
+    --plane: #0b0b0b;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --line: #303030;
+    --axis: #474747;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --good-text: #53c556;
+    --critical-text: #ee7475;
+    --btn: #efefef;
+    --btn-ink: #191919;
+  }
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-surface: var(--surface);
+  --color-plane: var(--plane);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-axis: var(--axis);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-good: var(--good);
+  --color-good-text: var(--good-text);
+  --color-warning: var(--warning);
+  --color-critical: var(--critical);
+  --color-critical-text: var(--critical-text);
+  --color-btn: var(--btn);
+  --color-btn-ink: var(--btn-ink);
+  --color-danger: #b3282a;
+  --ease-out-firm: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+body {
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+}
+
+/* Diálogo: entra subindo 8px em 180ms e sai mais rápido e só com opacidade, porque a atenção já foi embora.
+   Tudo em transition (não keyframes), para poder ser interrompido. */
+dialog.dialogo {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition:
+    opacity 120ms var(--ease-out-firm),
+    transform 120ms var(--ease-out-firm),
+    overlay 120ms allow-discrete,
+    display 120ms allow-discrete;
+}
+dialog.dialogo[open] {
+  opacity: 1;
+  transform: none;
+  transition-duration: 180ms;
+}
+@starting-style {
+  dialog.dialogo[open] {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+dialog.dialogo::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition:
+    background 180ms var(--ease-out-firm),
+    overlay 180ms allow-discrete,
+    display 180ms allow-discrete;
+}
+dialog.dialogo[open]::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+@starting-style {
+  dialog.dialogo[open]::backdrop {
+    background: rgb(0 0 0 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

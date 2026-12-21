@@ -1,0 +1,18 @@
+# Blueprint do Render para a API. O banco fica na Neon; as três variáveis do banco são preenchidas no painel.
+services:
+  - type: web
+    name: sistema-agendamento-api
+    runtime: docker
+    plan: free
+    region: oregon # a mesma do banco na Neon (aws-us-west-2)
+    rootDir: api
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DATABASE_URL # jdbc:postgresql://<host da Neon>/<banco>?sslmode=require
+        sync: false
+      - key: DATABASE_USER
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"

@@ -1,0 +1,33 @@
+# Ambiente local. As credenciais abaixo valem só para o Postgres do seu computador.
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: agendamento
+      POSTGRES_USER: agendamento
+      POSTGRES_PASSWORD: agendamento
+    ports:
+      - "5434:5432"
+    volumes:
+      # A imagem do Postgres 18 guarda os dados em /var/lib/postgresql/18/docker; o volume monta a pasta acima.
+      - dados18:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agendamento"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./api
+    profiles: ["api"]
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/agendamento
+      DATABASE_USER: agendamento
+      DATABASE_PASSWORD: agendamento
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  dados18:
