@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Encaixe: agendamento de horários sem conflito</title>
+    <meta name="description" content="O prestador define serviços e horários, o cliente marca um horário livre e o banco de dados impede dois agendamentos no mesmo lugar. Projeto de portfólio de Vitor Diamantino." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Encaixe" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="Encaixe: agendamento de horários sem conflito" />
+    <meta property="og:description" content="Agendamento com papéis de prestador e cliente, conflito barrado por constraint no PostgreSQL e horários em qualquer fuso. Spring Boot e React." />
+    <meta property="og:url" content="%VITE_SITE_URL%/" />
+    <meta property="og:image" content="%VITE_SITE_URL%/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Tela do Encaixe com a escolha de serviço, dia e horário livre para agendar" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Encaixe: agendamento de horários sem conflito" />
+    <meta name="twitter:description" content="Agendamento com papéis de prestador e cliente, conflito barrado por constraint no PostgreSQL e horários em qualquer fuso. Spring Boot e React." />
+    <meta name="twitter:image" content="%VITE_SITE_URL%/og.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Encaixe",
+        "url": "%VITE_SITE_URL%/",
+        "description": "Sistema de agendamento de horários para prestadores de serviço e clientes. Projeto de portfólio, com contas de demonstração.",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "pt-BR",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" },
+        "author": { "@type": "Person", "name": "Vitor Diamantino", "url": "https://github.com/vitordiamantino" }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <h1>Encaixe: agendamento de horários sem conflito</h1>
+      <p>
+        Aplicativo de portfólio de Vitor Diamantino para agendar horários: o prestador cadastra serviços e a grade da
+        semana, o cliente escolhe um horário livre. A interface precisa de JavaScript para funcionar.
+      </p>
+      <p><a href="https://github.com/vitordiamantino/sistema-agendamento">Código e documentação no GitHub</a></p>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

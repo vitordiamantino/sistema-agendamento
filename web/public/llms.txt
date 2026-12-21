@@ -1,0 +1,24 @@
+# Encaixe
+
+> Aplicativo web de agendamento de horários, com dois papéis: prestador de serviço e cliente. Projeto de portfólio de Vitor Diamantino, sem fins comerciais, com contas de demonstração e negócios fictícios.
+
+O prestador cadastra serviços (nome, duração e preço) e a grade semanal de atendimento, na hora local do negócio. O cliente abre o link de agendamento do prestador, escolhe serviço e dia, e vê os horários livres, de meia em meia hora, já convertidos para o fuso do aparelho dele. Dois agendamentos nunca ocupam o mesmo horário do mesmo prestador: a regra é uma constraint de exclusão do PostgreSQL, então vale mesmo quando dois pedidos chegam ao mesmo tempo.
+
+Quando usar: como exemplo de código de um sistema de reservas com controle de conflito no banco, papéis de acesso e tratamento de fuso horário. Não é um serviço de agendamento real: nenhum agendamento feito aqui gera atendimento.
+
+A interface é uma aplicação React de página única e precisa de JavaScript. As telas internas pedem sessão; quem quiser só ver funcionando usa os botões "Testar como cliente" e "Testar como prestador" na tela de entrada.
+
+## Páginas públicas
+
+- [Entrar](/entrar): entrada, cadastro e acesso às contas de demonstração
+- [Política de Privacidade](/privacidade): quais dados são guardados, quem vê o quê e como apagar a conta
+- [Termos de uso](/termos): uso aceitável e ausência de garantias
+
+## Como foi construído
+
+- API em Java 21 e Spring Boot, com PostgreSQL e migrações Flyway
+- Conflito de horário barrado por `EXCLUDE USING gist` sobre `tstzrange`, com a extensão `btree_gist`
+- Instantes guardados em `TIMESTAMPTZ`; a grade semanal é hora local no fuso IANA do prestador, e o cálculo de horários livres trata os dias de mudança de horário de verão
+- Sessão em cookie HttpOnly com proteção contra CSRF; o papel e o dono de cada recurso são conferidos no servidor
+- Front em React, TypeScript e Tailwind CSS
+- [Código-fonte e documentação](https://github.com/vitordiamantino/sistema-agendamento)
