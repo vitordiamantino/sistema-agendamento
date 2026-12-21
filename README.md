@@ -9,7 +9,8 @@ feito no banco, autorização por papel e tratamento correto de fuso horário.
 ![Tela de agendamento do Encaixe: escolha de serviço, dia e horário livre](docs/agendar.png)
 
 Na tela de entrada há dois botões, **Testar como cliente** e **Testar como prestador**. Cada um cria uma conta
-descartável, apagada sozinha em 24 horas. A do prestador já nasce com serviços, grade e alguns horários marcados.
+descartável, apagada na primeira limpeza depois de 24 horas (todo dia às 03:15 e a cada subida da API). A do
+prestador já nasce com serviços, grade e alguns horários marcados.
 
 ![Agenda do prestador, agrupada por dia, com o link de agendamento para divulgar](docs/agenda.png)
 
@@ -36,9 +37,9 @@ descartável, apagada sozinha em 24 horas. A do prestador já nasce com serviço
 
 ## Decisões técnicas
 
-**Quem impede dois agendamentos no mesmo horário é o banco.** Conferir "o horário está livre?" e gravar em seguida
-são dois passos, e entre eles outro pedido pode passar. Em vez de trava na aplicação, a tabela tem uma constraint
-de exclusão ([`V1__schema.sql`](api/src/main/resources/db/migration/V1__schema.sql)):
+**Quem garante que não há dois agendamentos no mesmo horário é o banco.** Conferir "o horário está livre?" e gravar
+em seguida são dois passos, e entre eles outro pedido pode passar. Por isso a regra é uma constraint de exclusão
+da tabela ([`V1__schema.sql`](api/src/main/resources/db/migration/V1__schema.sql)):
 
 ```sql
 CONSTRAINT agendamento_prestador_livre
@@ -50,9 +51,15 @@ Dois agendamentos confirmados do mesmo prestador não podem ter intervalos que s
 um atendimento de uma hora às 10:00 também barra outro às 10:30. O intervalo é fechado no começo e aberto no fim,
 então um atendimento pode começar na hora em que o anterior termina. Cancelar tira a linha da regra e o horário
 volta a ficar livre. Uma segunda constraint igual, por cliente, impede a mesma pessoa de estar em dois lugares.
-A API traduz a violação em `409 Conflict`. A constraint é testada direto no repositório, sem passar pela
-conferência da API, e há um teste que dispara oito pedidos simultâneos pelo mesmo horário: um recebe 201 e sete
-recebem 409.
+A API traduz a violação em `409 Conflict`, e a constraint é testada direto no repositório, sem passar pela
+conferência da API.
+
+**A constraint garante o dado; a fila garante a resposta.** Só com a constraint, oito pedidos simultâneos pelo mesmo
+horário nunca gravavam dois, mas os INSERTs esperavam uns pelos outros até o Postgres detectar deadlock: parte dos
+pedidos recebia erro 500 e, em algumas rodadas, ninguém ficava com o horário. O `POST` agora pega duas travas
+consultivas (`pg_advisory_xact_lock`), uma do cliente e outra do prestador, e só então confere e grava. Pedidos para
+prestadores diferentes continuam em paralelo. O teste repete a disputa dez vezes, com um 201 e sete 409 em todas. A
+trava do cliente também faz valer o limite de 10 horários futuros quando os pedidos chegam juntos.
 
 **O que vem do front nunca é aceito sem conferir.** O `POST /api/agendamentos` recebe só o serviço e o instante.
 O servidor recalcula os horários livres daquele dia e recusa o que não estiver na lista: fora da grade, fora do
@@ -78,7 +85,13 @@ na lista inicial. Um prestador que se cadastra é alcançado pelo link que ele m
 vitrine de um projeto de portfólio para publicar texto próprio.
 
 **O esquema é do Flyway.** O Hibernate roda com `ddl-auto=validate`: se a entidade e a migração divergirem, a
-aplicação não sobe. Erros saem como `ProblemDetail` (RFC 9457), com a mensagem de cada campo nos formulários.
+aplicação não sobe.
+
+**O que foi combinado não muda.** O agendamento guarda uma cópia do nome e do preço do serviço na hora de marcar.
+Se o prestador reajustar o preço depois, quem já marcou continua vendo o valor antigo.
+
+**Erros previsíveis têm resposta própria.** Validação e regra de negócio saem como `ProblemDetail` (RFC 9457), com a
+mensagem de cada campo nos formulários. Falta de sessão (401) e de permissão (403) vêm direto do Spring Security.
 
 ## Como rodar
 
@@ -101,15 +114,15 @@ As migrações rodam sozinhas na subida da API. Para subir a API em contêiner e
 ## Testes
 
 ```bash
-cd api && ./mvnw verify          # 28 testes; o Testcontainers sobe um Postgres real
+cd api && ./mvnw verify          # 58 testes; o Testcontainers sobe um Postgres real
 cd web && npm test               # datas, fusos e formatadores
 cd web && npm run e2e            # Playwright: cliente marca um horário e ele some da lista
 ```
 
 - **Horários livres:** janelas, atendimento que não cabe no buraco entre dois outros, horário que já passou e os
   dois dias de mudança de horário de verão.
-- **Conflito:** sobreposição recusada pelo banco, horários encostados aceitos, cancelamento que libera o horário e
-  oito pedidos simultâneos em que só um passa.
+- **Conflito:** sobreposição recusada pelo banco, horários encostados aceitos, cancelamento que libera o horário,
+  oito pedidos simultâneos em que só um passa e dezoito da mesma conta em que só dez passam.
 - **Segurança:** sem sessão a API responde 401, escrita sem token de CSRF responde 403, cada papel só alcança as
   próprias rotas e uma conta não lê nem altera o dado de outra.
 - **Ponta a ponta:** o Playwright entra como cliente, marca um horário, confere em "Meus horários" e volta para ver
@@ -131,7 +144,8 @@ docs/   capturas de tela usadas neste README
   prestador é uma melhoria possível.
 - **Sem aviso por e-mail.** Marcar e cancelar aparecem só na agenda de cada lado.
 - **Horários de exemplo podem ser ocupados.** Contas de demonstração marcam horários nos negócios de exemplo; cada
-  conta tem limite de 10 horários futuros e some em 24 horas, levando os agendamentos junto.
+  conta tem limite de 10 horários futuros e, ao ser apagada, leva os agendamentos junto. Contas comuns também podem
+  marcar neles e não são apagadas pela limpeza.
 - **Sessão e limite de requisições ficam na memória da API.** Com uma instância só, basta. Com mais de uma, os
   dois iriam para um armazenamento compartilhado.
 - **Hospedagem gratuita dorme.** Depois de um tempo parada, a API demora para acordar e a sessão aberta se perde.
